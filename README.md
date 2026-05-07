@@ -1,36 +1,112 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Figma AI Agent
 
-## Getting Started
+A Next.js 16 / React 19 app that demonstrates Figma and AI integration through server-side helpers.
 
-First, run the development server:
+This project includes:
+
+- a client page in `app/page.tsx`
+- a server API route in `app/api/figma/route.ts`
+- a Figma API wrapper in `app/lib/figma.ts`
+- an Ollama code generation helper in `app/lib/olama.ts`
+- shared constants in `app/lib/constant.ts`
+- an OpenAI client helper in `app/lib/openapi.ts`
+
+## Features
+
+- Fetch Figma file data using a server-side helper
+- Call a local Ollama service to generate code from a prompt
+- Keep API key handling on the server side
+- Display response data in a client-side text area
+
+## Project Structure
+
+- `app/page.tsx` — client UI with a button and textarea
+- `app/api/figma/route.ts` — server route that currently uses `generateCode()` from `app/lib/olama.ts`
+- `app/lib/figma.ts` — Figma API client using `axios`
+- `app/lib/olama.ts` — Ollama request helper for local code generation
+- `app/lib/openapi.ts` — OpenAI client helper using the shared constant file
+- `app/lib/constant.ts` — environment / API constants
+
+## Setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Create or update `env.local` if you want to use environment variables instead of hard-coded constants.
+
+3. Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Open `http://localhost:3000`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment and Constants
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Currently the project uses `app/lib/constant.ts` to store keys and endpoints.
 
-## Learn More
+```ts
+export const OPENAI_API_KEY = "...";
+export const FIGMA_API = "https://api.figma.com/v1/files";
+export const FIGMA_API_KEY = "...";
+export const FIGMA_FILE_KEY = "...";
+```
 
-To learn more about Next.js, take a look at the following resources:
+> Note: storing API keys in source files is not secure. For production, move secrets to `env.local` and load them on the server side.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How the API route works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`app/api/figma/route.ts` currently does this:
 
-## Deploy on Vercel
+- receives a GET request
+- calls `generateCode(systemPrompt, userPrompt)` from `app/lib/olama.ts`
+- returns generated code in JSON
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+That means the current app flow is oriented around local Ollama code generation rather than direct Figma file rendering.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Using Figma helper
+
+The Figma helper in `app/lib/figma.ts` can fetch Figma file data with:
+
+```ts
+const response = await axios.get(`${Constant.FIGMA_API}/${Constant.FIGMA_FILE_KEY}`, {
+  headers: { "X-Figma-Token": Constant.FIGMA_API_KEY },
+});
+```
+
+To use it safely, call it from a server route or server component and avoid exposing `process.env` values in client files.
+
+## Dependencies
+
+- `next` 16.2.5
+- `react` 19.2.4
+- `react-dom` 19.2.4
+- `axios`
+- `openai`
+- `ollama`
+- `zod`
+- `tailwindcss` 4
+
+## Scripts
+
+- `npm run dev` — start development server
+- `npm run build` — build production output
+- `npm run start` — run built production server
+- `npm run lint` — run ESLint
+
+## Notes
+
+- Make sure any code that uses API keys runs on the server side only.
+- If you want `page.tsx` to call `getFigmaFile()`, do it through a server API route, not directly from a client component.
+- If you use Ollama, ensure the local service is running on `http://localhost:11434/api/generate`.
+
+## Recommended improvements
+
+- Move secrets from `app/lib/constant.ts` to `env.local`
+- Add error handling for missing keys
+- Wire `app/api/figma/route.ts` to actually use `app/lib/figma.ts` if you want direct Figma data
+- Add UI state management in `app/page.tsx` for loading/errors
