@@ -9,6 +9,9 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+env.local
+.env.local
+/app/lib/constant.ts
 
 # testing
 /coverage
